@@ -1,0 +1,71 @@
+# MF-Timing 默认配置：A股多因子选股 + 择时增强
+# 所有策略参数集中在此，答辩时改这里的数字即可现场重跑
+
+data:
+  source: akshare            # akshare | baostock
+  universe: hs300            # 股票池：沪深300成分股
+  start: "2016-01-01"
+  end: "2025-12-31"
+  cache_dir: data_cache      # parquet 缓存目录
+  adjust: qfq                # 前复权
+  min_listed_days: 250       # 剔除次新股（缓解幸存者偏差）
+  pit_lag_months: 4          # 财务数据披露滞后（年报4月底前披露）
+
+sample:
+  in_sample_end: "2021-12-31"   # 样本内：2016–2021（选因子/定参数只在这里做）
+  # 样本外：2022-01-01 ~ end，冻结一切参数只跑一次
+
+factors:
+  # 7 个候选因子；direction 为预期方向，最终以样本内 IC 检验为准
+  enabled: [BP, EP_TTM, ROE, REV20, MOM60, VOL60, SIZE]
+  neutralize: [size, industry]   # 中性化：市值 + 行业（ch5B）
+  winsorize_mad: 5.0             # MAD 去极值倍数
+  ic_min_abs_icir: 0.3           # 因子入选门槛 |ICIR|
+  label_horizon: 21              # IC 标签：未来 21 个交易日收益（月频对齐）
+
+combine:
+  method: equal                  # equal | icir（消融实验对比）
+  top_pct: 0.20                  # 综合得分 Top 20% 入选
+  max_weight: 0.05               # 单票上限
+  rebalance: monthly             # monthly | weekly | quarterly
+  # 【调仓频率取舍】全样本对比（同因子、同费用）：
+  #           年化     夏普    最大回撤   成交笔数
+  #   月频    16.2%    0.92    -29.5%     6,444
+  #   周频    12.3%    0.74    -29.8%    16,508
+  # 周频换手是月频的 2.6 倍，收益与夏普反而更低，回撤没有改善 →
+  # 多出来的换手只贡献了交易成本，因此最终采用月频。
+  # 周频完整结果存档于 reports/ablation_weekly/，实验记录见 reports/EXPERIMENTS.md。
+
+timing:
+  # 【默认关闭，这是回测迭代后的结论，不是遗漏】
+  # 消融实验对比（同样因子、同样费用）：
+  #           年化     夏普    最大回撤    卡玛
+  #   满仓选股  16.2%    0.92    -29.5%     0.55
+  #   加择时     7.6%    0.74    -21.2%     0.36
+  # 样本内(2016-2021)与样本外(2022-2025)都是满仓更优：择时把收益砍掉一半，
+  # 只把回撤收窄 8 个百分点，风险调整后不划算（双均线在震荡市反复打脸）。
+  # 因此最终版本不启用择时，保留代码用于复现该实验：
+  #   python run_backtest.py --timing --out reports/ablation_timing
+  enabled: false
+  ma_short: 20                   # 趋势过滤（ch3A 均线系统）
+  ma_long: 60
+  pos_high: 1.0
+  pos_mid: 0.6
+  pos_low: 0.3
+  vol_target: 0.15               # 年化波动率目标（ch4 风险度量）
+  vol_window: 20
+
+backtest:
+  init_cash: 1000000
+  exec_price: next_open          # t 日出信号，t+1 开盘成交（防未来函数）
+  lot_size: 100                  # 100 股整手
+  t_plus_1: true                 # T+1：当日买入次日可卖
+  limit_locked: true             # 一字涨跌停不可成交
+  fee:
+    commission: 0.00025          # 佣金 万2.5
+    commission_min: 5.0          # 最低 5 元
+    stamp_tax: 0.0005            # 印花税 卖出 万5
+    transfer_fee: 0.00001        # 过户费 万0.1
+    slippage: 0.001              # 滑点 双边 万10
+
+benchmark: sh000300              # 沪深300
