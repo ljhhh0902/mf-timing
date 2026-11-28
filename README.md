@@ -65,7 +65,7 @@
 **前置要求**：Python 3.12（依赖版本按 3.12 锁定，见 `requirements.txt`）；首次运行需联网下载数据；Windows / macOS / Linux 均可，以下命令以 Windows 为例。
 
 ```bash
-git clone <你的仓库地址>
+git clone https://github.com/ljhhh0902/mf-timing.git
 cd mf-timing
 
 # 1) 创建虚拟环境并安装锁定版本的依赖
