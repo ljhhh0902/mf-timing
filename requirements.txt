@@ -1,0 +1,11 @@
+# 依赖版本按本机验证环境精确锁定（Python 3.12.16），保证他人克隆后结果可复现。
+# 如需升级某个库，请先跑一遍完整回测，对照 README 的结果表确认数值一致。
+# 注：scipy 未被本项目直接使用（OLS 回归用 numpy.linalg.lstsq 实现），故不列入依赖。
+pandas==3.1.1
+numpy==2.5.5
+pyarrow==26.0.1
+akshare==1.20.70
+matplotlib==3.11.2
+PyYAML==6.0.4
+streamlit==1.67.0
+plotly==7.2.0

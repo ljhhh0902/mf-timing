@@ -1,0 +1,13 @@
+# Streamlit 项目级配置（自动生效，无需命令行参数）
+# 注意：Streamlit 只读取「启动时工作目录」下的 .streamlit/config.toml，
+# 因此必须从项目根目录 mf-timing/ 启动（我们的 launch.json 已设置 cwd）。
+
+[browser]
+# 关闭使用数据统计，同时跳过首次启动时的「请输入邮箱」提示。
+# 这是纯本地课程项目，不需要向 Streamlit 上报任何信息。
+gatherUsageStats = false
+
+[server]
+# 关闭「文件被修改时自动重新运行」的提示噪音；
+# 真正的热重载仍由 Streamlit 自身负责，这里只影响提示显示。
+fileWatcherType = "auto"
