@@ -1,6 +1,6 @@
 # Streamlit 项目级配置（自动生效，无需命令行参数）
 # 注意：Streamlit 只读取「启动时工作目录」下的 .streamlit/config.toml，
-# 因此必须从项目根目录 mf-timing/ 启动（我们的 launch.json 已设置 cwd）。
+# 因此必须从项目根目录 mf-timing/ 启动（或在启动命令中指定工作目录）。
 
 [browser]
 # 关闭使用数据统计，同时跳过首次启动时的「请输入邮箱」提示。

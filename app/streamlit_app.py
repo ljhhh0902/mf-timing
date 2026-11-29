@@ -217,7 +217,7 @@ def sidebar_params() -> tuple[backend.BacktestRequest, bool]:
 - **合成方式**：ICIR 加权与等权收益持平，等权更稳健
 - **调仓频率**：月频年化 16.2% vs 周频 12.3%，取月频
 - **择时**：开启后年化 16.2%→7.6%、夏普 0.92→0.74，故关闭
-- 完整记录见 `reports/EXPERIMENTS.md`
+- 完整实验记录见技术报告 4.5 节
         """)
 
     return req, run_clicked

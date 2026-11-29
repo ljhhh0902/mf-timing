@@ -2,7 +2,7 @@
 # 所有策略参数集中在此，答辩时改这里的数字即可现场重跑
 
 data:
-  source: akshare            # akshare | baostock
+  source: akshare            # 数据源（本项目仅实现 akshare；baostock 未接入）
   universe: hs300            # 股票池：沪深300成分股
   start: "2016-01-01"
   end: "2025-12-31"
