@@ -30,6 +30,10 @@ _dryrun_start.bat
 # ---- 冒烟测试输出（工程自检结果，不是正式回测成果）----
 reports_smoke/
 
-# ---- 实验存档图（可由回测脚本重新生成，体积较大）----
-# 注意：主结果图 reports/figures/ 不在此列，会随仓库分发，便于直接查看
-reports/*/figures/
+# ---- 回测输出、实验记录与技术报告 ----
+# reports/ 由 run_backtest.py 在本地生成（净值、成交、指标、图表），
+# 属于运行产物与报告材料；技术报告/汇报材料单独提交，均不纳入代码仓库。
+reports/
+docs/
+*.pptx
+*.docx
