@@ -49,6 +49,63 @@ python scripts/verify_sources.py     # 10 只抽样：新浪 vs 东财原始价�
 
 实测结论：原始价两源逐日一致（仅 2–3 天有 ≤0.4 元的历史修订）；**东财前复权在本环境返回负价格（10 只中 5 只）**，这正是行情主源选择新浪的原因。脚本运行后会输出 `reports/source_verification.csv`，数据源筛选过程记录在技术报告中。
 
+## 仓库结构
+
+克隆后看到的全部内容（42 个受版本控制的文件）：
+
+```text
+mf-timing/
+├── README.md                     本文件：复现步骤、架构说明、A股规则
+├── requirements.txt              依赖清单（8 个包，版本锁定，Python 3.12）
+├── run_backtest.py               命令行入口：回测 + 指标 + 图表 + IC 检验报告
+├── start_app.bat                 Windows 一键启动 Web 应用（自检环境与端口）
+├── .python-version               Python 版本声明（3.12）
+├── .gitignore / .gitattributes   版本控制配置（排除缓存日志、统一换行符）
+├── .streamlit/config.toml        Streamlit 项目配置（关闭统计上报）
+├── configs/
+│   └── default.yaml              全部策略参数（含消融取舍的注释记录）
+├── src/                          四层内核（34 个模块，依赖单向 ①→②→③→④）
+│   ├── data/                     ① 数据层
+│   │   ├── loader.py             akshare 接入、前复权、质量校验、停牌/上市天数
+│   │   ├── cache.py              parquet 原子缓存（先写 .tmp 再改名，防半写）
+│   │   └── calendar.py           交易日历与调仓日计算
+│   ├── factors/                  ② 计算层（因子）
+│   │   ├── registry.py           因子注册表（元数据、依赖字段、预热周期）
+│   │   ├── zoo/                  7 个因子实现（价值/质量/反转/动量/低波/规模）
+│   │   ├── preprocess.py         MAD 去极值、市值+行业中性化、截面标准化
+│   │   └── ic.py                 RankIC/ICIR 检验、分层回测
+│   ├── strategy/                 ② 计算层（策略）
+│   │   ├── base.py               策略基类（统一 target_weights 接口）
+│   │   ├── combine.py            因子合成与 ICIR 筛选
+│   │   ├── timing.py             双均线 + 波动率目标（默认关闭，可复现消融）
+│   │   ├── mf_strategy.py        多因子策略主流程（prepare + 出权重）
+│   │   └── prepared.py           预处理产物封装（供 Web 缓存复用）
+│   ├── engine/                   ③ 回测层
+│   │   ├── engine.py             事件驱动主循环（t 日信号、t+1 开盘成交）
+│   │   ├── broker.py             撮合与费用（佣金/印花税/过户费/滑点）
+│   │   ├── portfolio.py          持仓记账与 T+1 可卖数量（FIFO 批次）
+│   │   └── orders.py             订单与成交数据结构
+│   └── analytics/                ④ 展示层（分析）
+│       ├── metrics.py            绩效指标（quantstats 口径）
+│       ├── plots.py              净值/回撤/热力图/IC/分层图
+│       └── attribution.py        超额收益三层分解 + CAPM/FF3 回归
+├── app/                          ④ 展示层（Web）
+│   ├── backend.py                服务层：缓存编排、回测调用、归因计算
+│   └── streamlit_app.py          5 个标签页的可视化前端
+└── scripts/
+    ├── download_data.py          全量数据预拉取（断点续传、指数退避重试）
+    ├── verify_sources.py         数据源交叉验证（新浪 vs 东财原始价）
+    └── analyze_attribution.py    归因分析脚本（输出 CSV 供报告引用）
+```
+
+运行后会在本地生成以下目录（均不纳入版本控制）：
+
+```text
+data_cache/      行情/估值/ROE 的 parquet 缓存（约 81MB，由 download_data.py 重建）
+reports/         正式回测输出（nav/fills/metrics/图表，由 run_backtest.py 生成）
+reports_smoke/   冒烟测试输出（5 只股票工程自检，非正式结果）
+```
+
 ## 数据清洗与复权处理
 
 数据从接口到进入回测，依次经过六步处理（实现见 [src/data/loader.py](src/data/loader.py)）：
