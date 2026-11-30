@@ -392,6 +392,89 @@ def fig_nav(result: dict) -> go.Figure:
     return fig
 
 
+def fig_segment_compare(result: dict) -> go.Figure:
+    """样本内 vs 样本外「分段各自归一化」的并排对比图。
+
+    为什么需要这张图（答辩口径，务必与 fig_nav 区分开）：
+        fig_nav      全样本只归一化一次（起点 1.0），看的是"一路持有下来账户怎么走"，
+                     样本外那段接续样本内的净值（例如从 2.0 继续往上），不做重置；
+        本图          把样本内、样本外**各自除以段首净值**，两段都从 1.0 重新起算，
+                     这样两段才能放在同一把尺子上比较"形态"——谁波动更大、
+                     谁回撤更深、谁修复得更快。
+
+    横轴为什么不用日期：
+        两段长度不同（样本内约 6 年、样本外约 3 年），用自然日期横轴时短的一段
+        会被长的一段压扁。改用"段内第 N 个交易日"后，两段都从 0 开始，
+        比较的是相对节奏，与绝对时间无关。
+
+    读数注意（答辩时若被问"这两条线能不能直接比大小"）：
+        累计收益不可比（段长不同）；可比的是形态、波动、回撤深度、夏普（见分段绩效表）。
+
+    参数：
+        result 后端回测结果字典，需含 nav（策略净值）、bench（基准净值）、in_sample_end
+    返回：
+        go.Figure，含 4 条线：样本内·策略 / 样本内·沪深300 / 样本外·策略 / 样本外·沪深300，
+        实线表示样本内，虚线表示样本外。
+    """
+    # 1) 取数并对齐：策略与基准先按同一套交易日取齐，保证逐日可比
+    nav = result["nav"].dropna().sort_index()
+    bench = result["bench"].reindex(nav.index).ffill().dropna()
+    nav = nav.reindex(bench.index).dropna()
+
+    # 2) 分界日：与分段绩效表使用同一个口径（样本内 <= 分界日，样本外 > 分界日）
+    split = pd.to_datetime(result.get("in_sample_end", "2021-12-31"))
+
+    # 3) 两段的布尔掩码；写在一起便于核对"两段严格不重叠"
+    segments = [
+        ("样本内", nav.index <= split),
+        ("样本外", nav.index > split),
+    ]
+
+    fig = go.Figure()
+
+    for name, mask in segments:
+        seg_s = nav[mask]      # 该段的策略净值（仍是全样本累计值，未归一化）
+        seg_b = bench[mask]    # 该段的基准净值
+        if len(seg_s) < 2:
+            # 段内不足 2 个交易日无法画线，直接跳过（与分段表的 20 日保护同理）
+            continue
+
+        # 4) 段内归一化：各自以段首为 1.0，消除前一段涨幅的"前缀污染"
+        seg_s = seg_s / seg_s.iloc[0]
+        seg_b = seg_b / seg_b.iloc[0]
+
+        # 5) 相对时间轴：0,1,2,...（段内第 N 个交易日），让两段从同一原点出发
+        x = np.arange(len(seg_s))
+
+        # 6) 用线型区分样本：实线=样本内，虚线=样本外；颜色继续沿用统一配色
+        dash = None if name == "样本内" else "dash"
+
+        fig.add_trace(go.Scatter(
+            x=x, y=seg_s.values, name=f"{name} · 策略",
+            line=dict(color=C_STRAT, width=2, dash=dash),
+        ))
+        fig.add_trace(go.Scatter(
+            x=x, y=seg_b.values, name=f"{name} · 沪深300",
+            line=dict(color=C_BENCH, width=1.4, dash=dash),
+        ))
+
+    # 7) 1.0 基准线：方便一眼看出两段各自是"净赚"还是"净亏"
+    fig.add_hline(y=1.0, line=dict(color="#d0d7de", width=1, dash="dot"))
+
+    fig.update_layout(
+        title=_title("样本内 vs 样本外：双段归一化对比（横轴 = 段内第 N 个交易日）"),
+        height=470,
+        # t=110 给「标题 + 两行图例」留足空间，避免标题被裁切
+        margin=dict(l=30, r=20, t=110, b=10),
+        xaxis_title="段内第 N 个交易日（每段各自从 0 开始）",
+        yaxis_title="段内归一化净值（段首 = 1.0）",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left",
+                    x=0, font=dict(size=11)),
+    )
+    return fig
+
+
 def fig_drawdown(result: dict) -> go.Figure:
     """回撤对比图：策略与基准的负回撤填充。"""
     def _dd(nav: pd.Series) -> pd.Series:
@@ -522,6 +605,17 @@ def tab_overview(result: dict, req: backend.BacktestRequest) -> None:
             f"样本内（截至 {result.get('in_sample_end', '2021-12-31')}）用于因子筛选与参数确定；"
             "该日之后为样本外，完全未参与任何调参，是对策略的最终验证。"
         )
+
+    # ---- 双段对比图：两段各自从 1.0 起，横轴改为段内交易日 ----
+    # 与上方分段绩效表配套：表给数字，图给形态，二者口径完全一致（同一分界日、同一归一化方式）
+    st.markdown("**样本内 vs 样本外：双段归一化对比**")
+    st.plotly_chart(fig_segment_compare(result), use_container_width=True)
+    st.caption(
+        "两段各自除以段首净值归一化为 1.0，横轴是「段内第 N 个交易日」，"
+        "因此可直接比较形态、波动与回撤修复速度；实线为样本内，虚线为样本外。"
+        "注意：本图纵轴的 1.0 对应各自段首，不能与上方全样本净值曲线混读；"
+        "两段长度不同，累计收益不可直接比较，请比较年化、夏普与最大回撤（见上表）。"
+    )
 
     c1, c2 = st.columns([1.15, 1])
     with c1:
