@@ -259,7 +259,7 @@ T+1（持仓按批次管理可卖数量）、100 股整手、一字涨跌停不�
 
 ## 开源借鉴声明
 
-仅借鉴设计思想，代码全部自研：backtrader（主循环时序、订单现金预演、Analyzer 外置思想；GPL-3.0 未复制代码）、qlib（MAD 去极值/截面标准化/训练期 fit 防泄漏思路、RankIC 口径）、quantstats（指标口径与报告结构）、Vibe-Trading（因子元数据注册格式）。详见各模块 docstring。
+仅借鉴设计思想：backtrader（主循环时序、订单现金预演、Analyzer 外置思想；GPL-3.0 未复制代码）、qlib（MAD 去极值/截面标准化/训练期 fit 防泄漏思路、RankIC 口径）、quantstats（指标口径与报告结构）、Vibe-Trading（因子元数据注册格式）。详见各模块 docstring。
 
 ## 当前状态
 
