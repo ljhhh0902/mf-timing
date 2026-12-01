@@ -749,8 +749,9 @@ def tab_data(result: dict, req: backend.BacktestRequest) -> None:
     # 因此无论是否点击都不影响回测结果与报告数字。
     st.markdown("**实时行情（演示，不参与回测）**")
     st.caption(
-        "答辩演示用：拉取股票池最新快照。快照为未复权价，仅作展示，"
-        "不写入历史缓存、不参与回测，不影响任何报告数字。"
+        "答辩演示用：拉取股票池最新快照。首选东方财富（约 5 秒），遇限流自动切换"
+        "新浪源（约 30 秒，请耐心等待）。快照为未复权价，仅作展示，不写入历史缓存、"
+        "不参与回测，不影响任何报告数字。"
     )
     if st.button("获取实时快照"):
         from src.data.realtime import fetch_spot
