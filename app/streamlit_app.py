@@ -740,31 +740,9 @@ def tab_attribution(result: dict, req: backend.BacktestRequest) -> None:
 
 
 def tab_data(result: dict, req: backend.BacktestRequest) -> None:
-    """标签页 5：数据覆盖 + 实时行情演示 + 策略口径与局限说明。"""
+    """标签页 5：数据覆盖 + 策略口径与局限说明。"""
     st.markdown("**本地数据缓存覆盖**")
     st.dataframe(backend.get_data_coverage(), use_container_width=True)
-
-    # ---- 实时行情（演示，不参与回测）----
-    # 隔离说明：只读拉取快照，不写 data_cache、不进引擎，
-    # 因此无论是否点击都不影响回测结果与报告数字。
-    st.markdown("**实时行情（演示，不参与回测）**")
-    st.caption(
-        "答辩演示用：拉取股票池最新快照。首选东方财富（约 5 秒），遇限流自动切换"
-        "新浪源（约 30 秒，请耐心等待）。快照为未复权价，仅作展示，不写入历史缓存、"
-        "不参与回测，不影响任何报告数字。"
-    )
-    if st.button("获取实时快照"):
-        from src.data.realtime import fetch_spot
-
-        codes = list(backend.get_panel(req.start, req.end)["close"].columns)
-        with st.spinner("正在拉取实时快照…"):
-            spot, msg = fetch_spot(codes)
-        if spot.empty:
-            st.warning(msg)
-        else:
-            st.success(msg)
-            st.dataframe(spot.head(30), use_container_width=True)
-            st.caption("按涨跌幅降序显示前 30 只（池内共 300 只）。不构成投资建议。")
 
     st.markdown("**回测口径**")
     st.markdown(
